@@ -1,4 +1,4 @@
-const USE_MOCK_API = true; // Set to false once the backend API is available.
+const USE_MOCK_API = false; // Switch back to true only when the backend API is unavailable.
 
 document.addEventListener("DOMContentLoaded", () => {
     const isLoginPage = document.getElementById("loginForm") !== null;
