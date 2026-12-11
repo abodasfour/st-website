@@ -1,6 +1,5 @@
 (function () {
     const storageKey = "sptpSessionRequests";
-    const studentNameKey = "sptpStudentName";
     const validStatuses = ["قيد الانتظار", "مقبول", "مرفوض"];
     const sampleRequests = [
         {
@@ -45,13 +44,10 @@
     const statusFilter = document.getElementById("requestStatusFilter");
     const myRequestsList = document.getElementById("myRequestsList");
     const myRequestStatusFilter = document.getElementById("myRequestStatusFilter");
-    const studentIdentityForm = document.getElementById("studentIdentityForm");
-    const studentIdentityInput = document.getElementById("studentIdentityInput");
     const navigationLinks = document.querySelectorAll(".nav-link");
     let requests = [];
     let storageError = "";
     let studentName = "";
-    let identityStorageError = "";
 
     function isRequest(item) {
         return item &&
@@ -260,14 +256,6 @@
             myRequestsList.appendChild(errorMessage);
             return;
         }
-        if (identityStorageError) {
-            const errorMessage = document.createElement("p");
-            errorMessage.className = "requests-empty";
-            errorMessage.setAttribute("role", "alert");
-            errorMessage.textContent = identityStorageError;
-            myRequestsList.appendChild(errorMessage);
-            return;
-        }
         if (!studentName) {
             const prompt = document.createElement("p");
             prompt.className = "requests-empty";
@@ -296,14 +284,8 @@
     }
 
     function loadStudentName() {
-        try {
-            studentName = (localStorage.getItem(studentNameKey) || "").trim();
-            identityStorageError = "";
-        } catch (error) {
-            console.error("Unable to load student identity.", error);
-            identityStorageError = "تعذر تحميل اسم الطالب من التخزين المحلي.";
-        }
-        studentIdentityInput.value = studentName;
+        const user = window.SPTP_SESSION ? window.SPTP_SESSION.getUser() : null;
+        studentName = user ? user.full_name.trim() : "";
         const requestNameInput = document.getElementById("studentName");
         if (requestNameInput) {
             requestNameInput.value = studentName;
@@ -321,34 +303,16 @@
         return studentName;
     };
 
-    window.setStudentIdentity = function (name) {
-        const normalizedName = typeof name === "string" ? name.trim() : "";
-        if (!normalizedName) {
-            return false;
-        }
-
-        try {
-            localStorage.setItem(studentNameKey, normalizedName);
-            studentName = normalizedName;
-            identityStorageError = "";
-            studentIdentityInput.value = normalizedName;
-            document.getElementById("studentName").value = normalizedName;
-            renderMyRequests();
-            return true;
-        } catch (error) {
-            console.error("Unable to save student identity.", error);
-            identityStorageError = "تعذر حفظ اسم الطالب في التخزين المحلي.";
-            renderMyRequests();
-            return false;
-        }
-    };
-
     function showCurrentPage() {
+        const user = window.SPTP_SESSION ? window.SPTP_SESSION.getUser() : null;
+        const defaultPage = user && user.role === "tutor" ? "incomingRequests" : "tutorsPage";
         const currentPage = window.location.hash === "#incomingRequests"
             ? "incomingRequests"
             : window.location.hash === "#myRequests"
                 ? "myRequests"
-                : "tutorsPage";
+                : window.location.hash === "#tutorProfile"
+                    ? "tutorProfile"
+                    : defaultPage;
 
         document.querySelectorAll(".page-view").forEach(page => {
             page.classList.toggle("hidden", page.id !== currentPage);
@@ -384,12 +348,6 @@
         }
     };
 
-    studentIdentityForm.addEventListener("submit", event => {
-        event.preventDefault();
-        if (!window.setStudentIdentity(studentIdentityInput.value)) {
-            alert("يرجى إدخال اسم صحيح وحفظه.");
-        }
-    });
     statusFilter.addEventListener("change", renderRequests);
     myRequestStatusFilter.addEventListener("change", renderMyRequests);
     window.addEventListener("hashchange", () => {
@@ -397,7 +355,7 @@
         showCurrentPage();
     });
     window.addEventListener("storage", event => {
-        if (event.key === storageKey || event.key === studentNameKey || event.key === null) {
+        if (event.key === storageKey || event.key === null) {
             refreshRequests();
         }
     });
