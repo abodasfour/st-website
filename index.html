@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>منصة التدريس النظير - البحث عن مدرس</title>
     <link rel="stylesheet" href="style.css">
+    <script src="session.js"></script>
     <style>
         :root {
             --primary: #2563eb;
@@ -127,22 +128,28 @@
         }
     </style>
 </head>
-<body>
+<body hidden>
+<script>
+    window.SPTP_CURRENT_USER = window.SPTP_SESSION.requireLogin();
+</script>
 
 <div class="container">
+    <header id="sessionHeader" class="session-header" aria-label="معلومات الحساب"></header>
+
     <div class="header">
-        <h1>منصة التدريس النظير (SPTP)</h1>
-        <p>ابحث عن زميل ليساعدك في المقررات الدراسية</p>
+        <h1 id="mainRoleHeading">منصة التدريس النظير (SPTP)</h1>
+        <p data-role="student">ابحث عن زميل ليساعدك في المقررات الدراسية</p>
+        <p data-role="tutor">أدر بياناتك وراجع طلبات الجلسات الواردة</p>
     </div>
 
     <nav class="site-nav" aria-label="التنقل الرئيسي">
-        <a class="nav-link" href="#tutorsPage" data-page="tutorsPage">البحث عن مدرس</a>
-        <a class="nav-link" href="#incomingRequests" data-page="incomingRequests">الطلبات الواردة</a>
-        <a class="nav-link" href="#myRequests" data-page="myRequests">طلباتي</a>
-        <a class="nav-link" href="login.html">تسجيل الدخول</a>
+        <a class="nav-link" href="#tutorsPage" data-page="tutorsPage" data-role="student">البحث عن مدرس</a>
+        <a class="nav-link" href="#incomingRequests" data-page="incomingRequests" data-role="tutor">الطلبات الواردة</a>
+        <a class="nav-link" href="#myRequests" data-page="myRequests" data-role="student">طلباتي</a>
+        <a class="nav-link" href="#tutorProfile" data-page="tutorProfile" data-role="tutor">ملف المعلم</a>
     </nav>
 
-    <main id="tutorsPage" class="page-view">
+    <main id="tutorsPage" class="page-view" data-role="student">
     <!-- قسم البحث والتصفية -->
     <div class="filter-card">
         <select id="courseSelect">
@@ -162,7 +169,7 @@
             <input type="text" id="proposedTime" placeholder="مثال: الأحد القادم الساعة 4 عصراً" required>
 
             <label for="studentName"><strong>اسم الطالب:</strong></label>
-            <input type="text" id="studentName" placeholder="اكتب اسمك" required>
+            <input type="text" id="studentName" readonly required>
             
             <label><strong>شرح الصعوبة أو الاحتياج:</strong></label>
             <textarea id="issueDescription" rows="3" placeholder="اكتب باختصار الموضوع الذي تحتاج مساعدة فيه..." required></textarea>
@@ -198,7 +205,7 @@
     </div>
     </main>
 
-    <section id="incomingRequests" class="page-view hidden" aria-labelledby="incomingRequestsTitle">
+    <section id="incomingRequests" class="page-view hidden" aria-labelledby="incomingRequestsTitle" data-role="tutor">
         <div class="header">
             <h1 id="incomingRequestsTitle">الطلبات الواردة</h1>
             <p>راجع طلبات جلسات التدريس الواردة وحالتها الحالية</p>
@@ -215,19 +222,11 @@
         <div id="incomingRequestsList" class="requests-grid" aria-live="polite"></div>
     </section>
 
-    <section id="myRequests" class="page-view hidden" aria-labelledby="myRequestsTitle">
+    <section id="myRequests" class="page-view hidden" aria-labelledby="myRequestsTitle" data-role="student">
         <div class="header">
             <h1 id="myRequestsTitle">طلباتي</h1>
             <p>تابع حالة طلبات جلسات التدريس التي أرسلتها</p>
         </div>
-        <form id="studentIdentityForm" class="student-identity-card">
-            <label for="studentIdentityInput"><strong>اسم الطالب:</strong></label>
-            <div class="student-identity-controls">
-                <input type="text" id="studentIdentityInput" placeholder="اكتب الاسم المستخدم في طلباتك" required>
-                <button type="submit">حفظ الاسم</button>
-            </div>
-            <p class="identity-hint">استخدم الاسم نفسه الذي أدخلته عند إرسال طلب الجلسة.</p>
-        </form>
         <div class="request-filter-card">
             <label for="myRequestStatusFilter"><strong>تصفية حسب الحالة:</strong></label>
             <select id="myRequestStatusFilter">
@@ -238,6 +237,46 @@
             </select>
         </div>
         <div id="myRequestsList" class="requests-grid" aria-live="polite"></div>
+    </section>
+
+    <section id="tutorProfile" class="page-view hidden" data-role="tutor" aria-labelledby="tutorProfileTitle">
+        <div class="header">
+            <h1 id="tutorProfileTitle">ملف المعلم</h1>
+            <p>أدخل بياناتك والمقررات والأوقات المتاحة.</p>
+        </div>
+
+        <form id="tutorProfileForm" class="tutor-profile-card">
+            <label for="tutorBio"><strong>نبذة عنك:</strong></label>
+            <textarea id="tutorBio" rows="4" required></textarea>
+
+            <label for="experienceLevel"><strong>مستوى الخبرة:</strong></label>
+            <select id="experienceLevel" required>
+                <option value="">اختر مستوى الخبرة</option>
+                <option value="مبتدئ">مبتدئ</option>
+                <option value="متوسط">متوسط</option>
+                <option value="متقدم">متقدم</option>
+            </select>
+
+            <div class="profile-fieldset">
+                <div class="profile-fieldset-header">
+                    <strong>المقررات ومستويات المساعدة</strong>
+                    <button type="button" id="addCourseRow" class="profile-add-button">إضافة مقرر</button>
+                </div>
+                <div id="courseRows" class="profile-rows"></div>
+            </div>
+
+            <div class="profile-fieldset">
+                <div class="profile-fieldset-header">
+                    <strong>الأوقات المتاحة</strong>
+                    <button type="button" id="addTimeRow" class="profile-add-button">إضافة وقت</button>
+                </div>
+                <div id="timeRows" class="profile-rows"></div>
+            </div>
+
+            <button type="submit" class="tutor-profile-save">حفظ الملف</button>
+        </form>
+
+        <div id="tutorProfileSummary" class="tutor-profile-summary" aria-live="polite"></div>
     </section>
 </div>
 
@@ -254,6 +293,11 @@
     const tutorsList = document.getElementById('tutorsList');
     const requestFormSection = document.getElementById('requestFormSection');
     const formTitle = document.getElementById('formTitle');
+    const loggedInStudentName = window.SPTP_CURRENT_USER
+        ? window.SPTP_CURRENT_USER.full_name
+        : "";
+
+    document.getElementById("studentName").value = loggedInStudentName;
 
     function renderTutors(tutors) {
         tutorsList.innerHTML = '';
@@ -298,19 +342,14 @@
     function cancelRequest() {
         requestFormSection.classList.add('hidden');
         document.getElementById('sessionForm').reset();
-        document.getElementById('studentName').value = window.getStudentIdentity();
+        document.getElementById('studentName').value = loggedInStudentName;
     }
 
     function submitSessionRequest(event) {
         event.preventDefault();
         const time = document.getElementById('proposedTime').value;
-        const studentName = document.getElementById('studentName').value.trim();
+        const studentName = loggedInStudentName;
         const desc = document.getElementById('issueDescription').value;
-
-        if (!window.setStudentIdentity(studentName)) {
-            alert("تعذر حفظ اسم الطالب. يرجى المحاولة مرة أخرى.");
-            return;
-        }
 
         const tutor = tutorsData.find(item => item.name === selectedTutor);
         const saved = window.saveIncomingRequest({
@@ -329,6 +368,132 @@
         alert(`تم إرسال طلب الجلسة بنجاح إلى المدرس (${selectedTutor})!\nالوقت المقترح: ${time}\nالوصف: ${desc}\n(حالة الطلب الآن: قيد الانتظار)`);
         cancelRequest();
     }
+
+    function createCourseRow(courseName = "", helpLevel = "") {
+        const row = document.createElement("div");
+        row.className = "profile-row";
+
+        const courseInput = document.createElement("input");
+        courseInput.type = "text";
+        courseInput.className = "course-name";
+        courseInput.placeholder = "اسم المقرر";
+        courseInput.value = courseName;
+
+        const helpSelect = document.createElement("select");
+        helpSelect.className = "help-level";
+        ["", "أساسي", "متوسط", "متقدم"].forEach(level => {
+            const option = document.createElement("option");
+            option.value = level;
+            option.textContent = level || "اختر مستوى المساعدة";
+            helpSelect.appendChild(option);
+        });
+        helpSelect.value = helpLevel;
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "profile-remove-button";
+        removeButton.textContent = "حذف";
+        removeButton.addEventListener("click", () => row.remove());
+
+        row.append(courseInput, helpSelect, removeButton);
+        document.getElementById("courseRows").appendChild(row);
+    }
+
+    function createTimeRow(day = "", start = "", end = "") {
+        const row = document.createElement("div");
+        row.className = "profile-row profile-time-row";
+
+        const daySelect = document.createElement("select");
+        daySelect.className = "available-day";
+        ["", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"].forEach(value => {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = value || "اختر اليوم";
+            daySelect.appendChild(option);
+        });
+        daySelect.value = day;
+
+        const startInput = document.createElement("input");
+        startInput.type = "time";
+        startInput.className = "available-start";
+        startInput.value = start;
+
+        const endInput = document.createElement("input");
+        endInput.type = "time";
+        endInput.className = "available-end";
+        endInput.value = end;
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "profile-remove-button";
+        removeButton.textContent = "حذف";
+        removeButton.addEventListener("click", () => row.remove());
+
+        row.append(daySelect, startInput, endInput, removeButton);
+        document.getElementById("timeRows").appendChild(row);
+    }
+
+    function saveTutorProfile(event) {
+        event.preventDefault();
+
+        const bio = document.getElementById("tutorBio").value.trim();
+        const experienceLevel = document.getElementById("experienceLevel").value;
+        const courses = Array.from(document.querySelectorAll("#courseRows .profile-row")).map(row => ({
+            courseName: row.querySelector(".course-name").value.trim(),
+            helpLevel: row.querySelector(".help-level").value
+        }));
+        const availableTimes = Array.from(document.querySelectorAll("#timeRows .profile-row")).map(row => ({
+            day: row.querySelector(".available-day").value,
+            start: row.querySelector(".available-start").value,
+            end: row.querySelector(".available-end").value
+        }));
+
+        if (!bio || !experienceLevel ||
+            courses.length === 0 || courses.some(course => !course.courseName || !course.helpLevel) ||
+            availableTimes.length === 0 || availableTimes.some(time => !time.day || !time.start || !time.end)) {
+            alert("يرجى إكمال نبذة المعلم، الخبرة، المقررات، والأوقات المتاحة.");
+            return;
+        }
+
+        const summary = document.getElementById("tutorProfileSummary");
+        summary.replaceChildren();
+
+        const title = document.createElement("h3");
+        title.textContent = "ملخص ملف المعلم";
+        summary.appendChild(title);
+
+        const details = [
+            ["نبذة:", bio],
+            ["مستوى الخبرة:", experienceLevel]
+        ];
+        details.forEach(([label, value]) => {
+            const paragraph = document.createElement("p");
+            paragraph.textContent = label + " " + value;
+            summary.appendChild(paragraph);
+        });
+
+        const coursesList = document.createElement("ul");
+        courses.forEach(course => {
+            const item = document.createElement("li");
+            item.textContent = course.courseName + " - " + course.helpLevel;
+            coursesList.appendChild(item);
+        });
+        summary.appendChild(coursesList);
+
+        const timesList = document.createElement("ul");
+        availableTimes.forEach(time => {
+            const item = document.createElement("li");
+            item.textContent = time.day + ": " + time.start + " - " + time.end;
+            timesList.appendChild(item);
+        });
+        summary.appendChild(timesList);
+    }
+
+    document.getElementById("addCourseRow").addEventListener("click", () => createCourseRow());
+    document.getElementById("addTimeRow").addEventListener("click", () => createTimeRow());
+    document.getElementById("tutorProfileForm").addEventListener("submit", saveTutorProfile);
+    createCourseRow();
+    createTimeRow();
 </script>
 <script src="script.js"></script>
 

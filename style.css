@@ -324,3 +324,145 @@
         flex-direction: column;
     }
 }
+
+/* Session and role-based interface */
+[hidden] {
+    display: none !important;
+}
+
+.session-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card-bg);
+}
+
+.session-user-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.session-user-role {
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.session-logout {
+    flex-shrink: 0;
+    background: #64748b;
+}
+
+.session-logout:hover {
+    background: #475569;
+}
+
+.tutor-profile-card,
+.tutor-profile-summary {
+    margin-bottom: 20px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card-bg);
+}
+
+.profile-fieldset {
+    margin: 18px 0;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.profile-fieldset-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.profile-add-button {
+    padding: 8px 12px;
+}
+
+.profile-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.profile-row {
+    display: grid;
+    grid-template-columns: minmax(180px, 2fr) minmax(140px, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+}
+
+.profile-row input,
+.profile-row select {
+    margin-bottom: 0;
+}
+
+.profile-time-row {
+    grid-template-columns: minmax(120px, 1fr) minmax(110px, 1fr) minmax(110px, 1fr) auto;
+}
+
+.profile-remove-button {
+    background: #dc2626;
+}
+
+.profile-remove-button:hover {
+    background: #b91c1c;
+}
+
+.tutor-profile-save {
+    width: 100%;
+}
+
+.tutor-profile-summary h3 {
+    margin-top: 0;
+    color: var(--primary);
+}
+
+.tutor-profile-summary p {
+    color: #475569;
+}
+
+.tutor-profile-summary ul {
+    margin-bottom: 8px;
+    color: #475569;
+}
+
+@media (max-width: 600px) {
+    .session-header {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .session-logout {
+        width: 100%;
+    }
+
+    .profile-fieldset-header {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .profile-row,
+    .profile-time-row {
+        grid-template-columns: 1fr;
+    }
+
+    .profile-remove-button {
+        width: 100%;
+    }
+}
