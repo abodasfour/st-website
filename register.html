@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إنشاء حساب</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="auth.js" defer></script>
+</head>
+<body class="auth-page">
+    <main class="auth-container">
+        <div class="auth-card">
+            <div class="header auth-header">
+                <h1>إنشاء حساب</h1>
+            </div>
+
+            <form id="registerForm" class="auth-form" novalidate>
+                <label for="full_name"><strong>الاسم الكامل:</strong></label>
+                <input type="text" id="full_name" name="full_name" required>
+
+                <label for="email"><strong>البريد الإلكتروني:</strong></label>
+                <input type="email" id="email" name="email" required>
+
+                <label for="password"><strong>كلمة المرور:</strong></label>
+                <input type="password" id="password" name="password" required>
+
+                <label for="confirm_password"><strong>تأكيد كلمة المرور:</strong></label>
+                <input type="password" id="confirm_password" name="confirm_password" required>
+
+                <fieldset class="auth-account-types">
+                    <legend><strong>نوع الحساب:</strong></legend>
+                    <label>
+                        <input type="radio" name="role" value="student">
+                        طالب
+                    </label>
+                    <label>
+                        <input type="radio" name="role" value="tutor">
+                        معلم
+                    </label>
+                </fieldset>
+
+                <div id="registerError" class="auth-error" role="alert" hidden></div>
+
+                <button type="submit" class="auth-submit">إنشاء حساب</button>
+            </form>
+
+            <p class="auth-switch">
+                لديك حساب بالفعل؟
+                <a href="login.html">تسجيل الدخول</a>
+            </p>
+        </div>
+    </main>
+</body>
+</html>
