@@ -9,19 +9,26 @@ services:
       - pgdata:/var/lib/postgresql/data
     ports:
       - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U st -d st_website"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   backend:
     build:
       context: .
       dockerfile: backend/Dockerfile
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     environment:
       DATABASE_URL: postgres://st:st123@db:5432/st_website
       JWT_SECRET: change-me-later
       PORT: 3000
     ports:
       - "3000:3000"
+    restart: on-failure
 
 volumes:
   pgdata:
