@@ -466,3 +466,84 @@
         width: 100%;
     }
 }
+
+/* API loading and error states */
+.api-state {
+    margin: 10px 0;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.api-error {
+    margin: 10px 0;
+    padding: 10px 12px;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    background: #fef2f2;
+    color: #991b1b;
+}
+
+.request-action-error {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.tutor-search-card {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(120px, 1fr)) repeat(2, minmax(100px, 1fr)) auto;
+    align-items: center;
+}
+
+.tutor-search-card input,
+.tutor-search-card select {
+    margin-bottom: 0;
+}
+
+.tutor-search-card button {
+    white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+    .tutor-search-card {
+        grid-template-columns: 1fr;
+    }
+}
+
+.slot-picker {
+    margin: 16px 0;
+}
+
+.available-slots {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.available-slot {
+    padding: 12px;
+    background: #fff;
+    color: var(--primary);
+    border: 1px solid var(--border);
+    text-align: center;
+}
+
+.available-slot:hover {
+    background: #eff6ff;
+}
+
+.available-slot.selected {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+}
+
+.selected-session-summary {
+    margin: 14px 0;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #1e3a8a;
+}
