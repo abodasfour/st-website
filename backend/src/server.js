@@ -19,7 +19,8 @@ const frontendAssets = new Set([
     "/style.css",
     "/script.js",
     "/auth.js",
-    "/session.js"
+    "/session.js",
+    "/api.js"
 ]);
 
 app.use(express.json({ limit: "1mb" }));

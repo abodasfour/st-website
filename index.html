@@ -6,6 +6,7 @@
     <title>منصة التدريس النظير - البحث عن مدرس</title>
     <link rel="stylesheet" href="style.css">
     <script src="session.js"></script>
+    <script src="api.js"></script>
     <style>
         :root {
             --primary: #2563eb;
@@ -151,28 +152,43 @@
 
     <main id="tutorsPage" class="page-view" data-role="student">
     <!-- قسم البحث والتصفية -->
-    <div class="filter-card">
-        <select id="courseSelect">
-            <option value="">جميع المقررات الدراسية</option>
-            <option value="CS101">برمجة 1 (CS101)</option>
-            <option value="CS201">هياكل بيانات (CS201)</option>
-            <option value="MATH102">رياضيات متقطعة (MATH102)</option>
+    <div class="filter-card tutor-search-card">
+        <input type="text" id="courseSelect" placeholder="اسم المقرر">
+        <input type="text" id="helpLevelFilter" placeholder="مستوى المساعدة">
+        <select id="dayFilter">
+            <option value="">جميع الأيام</option>
+            <option value="الأحد">الأحد</option>
+            <option value="الاثنين">الاثنين</option>
+            <option value="الثلاثاء">الثلاثاء</option>
+            <option value="الأربعاء">الأربعاء</option>
+            <option value="الخميس">الخميس</option>
+            <option value="الجمعة">الجمعة</option>
+            <option value="السبت">السبت</option>
         </select>
+        <input type="time" id="startTimeFilter" aria-label="وقت البداية">
+        <input type="time" id="endTimeFilter" aria-label="وقت النهاية">
         <button id="searchBtn">بحث</button>
     </div>
+    <div id="tutorsLoading" class="api-state" hidden>جارٍ تحميل المدرسين...</div>
+    <div id="tutorsError" class="api-error" role="alert" hidden></div>
 
     <!-- نموذج طلب جلسة (يظهر عند النقر على طلب جلسة) -->
     <div id="requestFormSection" class="request-form-card hidden">
         <h3 id="formTitle" style="margin-top: 0; color: var(--primary);">إرسال طلب جلسة</h3>
         <form id="sessionForm" onsubmit="submitSessionRequest(event)">
-            <label><strong>الوقت المقترح:</strong></label>
-            <input type="text" id="proposedTime" placeholder="مثال: الأحد القادم الساعة 4 عصراً" required>
+            <label for="requestCourse"><strong>المقرر:</strong></label>
+            <select id="requestCourse" required></select>
 
-            <label for="studentName"><strong>اسم الطالب:</strong></label>
-            <input type="text" id="studentName" readonly required>
+            <div class="slot-picker">
+                <strong>اختر موعداً متاحاً:</strong>
+                <div id="availableSlots" class="available-slots" aria-live="polite"></div>
+            </div>
             
-            <label><strong>شرح الصعوبة أو الاحتياج:</strong></label>
-            <textarea id="issueDescription" rows="3" placeholder="اكتب باختصار الموضوع الذي تحتاج مساعدة فيه..." required></textarea>
+            <label for="issueDescription"><strong>ملاحظات:</strong></label>
+            <textarea id="issueDescription" rows="3" placeholder="اكتب ملاحظاتك باختصار..." required></textarea>
+            <div id="selectedSessionSummary" class="selected-session-summary" hidden></div>
+            <div id="requestFormError" class="api-error" role="alert" hidden></div>
+            <div id="requestFormLoading" class="api-state" hidden>جارٍ إرسال الطلب...</div>
             
             <div style="display: flex; gap: 10px;">
                 <button type="submit" style="flex: 1;">تأكيد وإرسال الطلب</button>
@@ -182,27 +198,7 @@
     </div>
 
     <!-- بطاقات المدرسين -->
-    <div class="tutors-grid" id="tutorsList">
-        <div class="tutor-card">
-            <div class="tutor-info">
-                <h3>محمد الابراهيم</h3>
-                <p><strong>المقرر:</strong> برمجة 1 (CS101)</p>
-                <p><strong>الأوقات المتاحة:</strong> الأحد والثلاثاء (04:00 م - 06:00 م)</p>
-                <span class="badge">متاح لتقديم الدعم</span>
-            </div>
-            <button class="request-btn" onclick="openRequestForm('محمد الابراهيم')">طلب جلسة</button>
-        </div>
-
-        <div class="tutor-card">
-            <div class="tutor-info">
-                <h3>عبد الرحمن عصفور</h3>
-                <p><strong>المقرر:</strong> هياكل بيانات (CS201)</p>
-                <p><strong>الأوقات المتاحة:</strong> الإثنين والأربعاء (02:00 م - 04:00 م)</p>
-                <span class="badge">متاح لتقديم الدعم</span>
-            </div>
-            <button class="request-btn" onclick="openRequestForm('عبد الرحمن عصفور')">طلب جلسة</button>
-        </div>
-    </div>
+    <div class="tutors-grid" id="tutorsList"></div>
     </main>
 
     <section id="incomingRequests" class="page-view hidden" aria-labelledby="incomingRequestsTitle" data-role="tutor">
@@ -219,6 +215,8 @@
                 <option value="مرفوض">مرفوض</option>
             </select>
         </div>
+        <div id="incomingRequestsLoading" class="api-state" hidden>جارٍ تحميل الطلبات الواردة...</div>
+        <div id="incomingRequestsError" class="api-error" role="alert" hidden></div>
         <div id="incomingRequestsList" class="requests-grid" aria-live="polite"></div>
     </section>
 
@@ -236,6 +234,8 @@
                 <option value="مرفوض">مرفوض</option>
             </select>
         </div>
+        <div id="myRequestsLoading" class="api-state" hidden>جارٍ تحميل طلباتك...</div>
+        <div id="myRequestsError" class="api-error" role="alert" hidden></div>
         <div id="myRequestsList" class="requests-grid" aria-live="polite"></div>
     </section>
 
@@ -274,6 +274,8 @@
             </div>
 
             <button type="submit" class="tutor-profile-save">حفظ الملف</button>
+            <div id="tutorProfileLoading" class="api-state" hidden>جارٍ تحميل الملف...</div>
+            <div id="tutorProfileError" class="api-error" role="alert" hidden></div>
         </form>
 
         <div id="tutorProfileSummary" class="tutor-profile-summary" aria-live="polite"></div>
@@ -281,92 +283,266 @@
 </div>
 
 <script>
-    const tutorsData = [
-        { name: "محمد الابراهيم", course: "CS101", courseName: "برمجة 1 (CS101)", time: "الأحد والثلاثاء (04:00 م - 06:00 م)" },
-        { name: "عبد الرحمن عصفور", course: "CS201", courseName: "هياكل بيانات (CS201)", time: "الإثنين والأربعاء (02:00 م - 04:00 م)" },
-        { name: "عمر خالد", course: "MATH102", courseName: "رياضيات متقطعة (MATH102)", time: "الثلاثاء والخميس (10:00 ص - 12:00 ظ)" }
-    ];
-
-    let selectedTutor = "";
+    let selectedTutor = null;
+    let selectedSlot = null;
     const courseSelect = document.getElementById('courseSelect');
     const searchBtn = document.getElementById('searchBtn');
     const tutorsList = document.getElementById('tutorsList');
     const requestFormSection = document.getElementById('requestFormSection');
     const formTitle = document.getElementById('formTitle');
-    const loggedInStudentName = window.SPTP_CURRENT_USER
-        ? window.SPTP_CURRENT_USER.full_name
-        : "";
-
-    document.getElementById("studentName").value = loggedInStudentName;
 
     function renderTutors(tutors) {
         tutorsList.innerHTML = '';
         if (tutors.length === 0) {
-            tutorsList.innerHTML = '<p style="text-align: center; color: #64748b;">لا يوجد مدرسون متاحون لهذا المقرر حالياً.</p>';
+            tutorsList.innerHTML = '<p class="requests-empty">لا يوجد مدرسون متاحون وفقاً للفلاتر المحددة.</p>';
             return;
         }
 
         tutors.forEach(tutor => {
             const card = document.createElement('div');
             card.className = 'tutor-card';
-            card.innerHTML = `
-                <div class="tutor-info">
-                    <h3>${tutor.name}</h3>
-                    <p><strong>المقرر:</strong> ${tutor.courseName}</p>
-                    <p><strong>الأوقات المتاحة:</strong> ${tutor.time}</p>
-                    <span class="badge">متاح لتقديم الدعم</span>
-                </div>
-                <button class="request-btn" onclick="openRequestForm('${tutor.name}')">طلب جلسة</button>
-            `;
+            const info = document.createElement("div");
+            info.className = "tutor-info";
+
+            const name = document.createElement("h3");
+            name.textContent = tutor.name;
+            info.appendChild(name);
+
+            const courses = Array.isArray(tutor.courses) ? tutor.courses : [];
+            courses.forEach(course => {
+                const detail = document.createElement("p");
+                detail.textContent = "المقرر: " + course.course_name + " - " + course.help_level;
+                info.appendChild(detail);
+            });
+
+            const availability = Array.isArray(tutor.availability) ? tutor.availability : [];
+            availability.forEach(slot => {
+                const detail = document.createElement("p");
+                detail.textContent = "متاح: " + slot.day_of_week + " (" + slot.start_time + " - " + slot.end_time + ")";
+                info.appendChild(detail);
+            });
+
+            const badge = document.createElement("span");
+            badge.className = "badge";
+            badge.textContent = "متاح لتقديم الدعم";
+            info.appendChild(badge);
+
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "request-btn";
+            button.textContent = "طلب جلسة";
+            button.addEventListener("click", () => openRequestForm(tutor));
+
+            card.append(info, button);
             tutorsList.appendChild(card);
         });
     }
 
-    searchBtn.addEventListener('click', () => {
-        const selectedCourse = courseSelect.value;
-        if (selectedCourse === "") {
-            renderTutors(tutorsData);
-        } else {
-            const filtered = tutorsData.filter(t => t.course === selectedCourse);
-            renderTutors(filtered);
+    async function loadTutors() {
+        document.getElementById("tutorsLoading").hidden = false;
+        document.getElementById("tutorsError").hidden = true;
+        const params = new URLSearchParams();
+        const course = document.getElementById("courseSelect").value.trim();
+        const helpLevel = document.getElementById("helpLevelFilter").value.trim();
+        const day = document.getElementById("dayFilter").value;
+        const startTime = document.getElementById("startTimeFilter").value;
+        const endTime = document.getElementById("endTimeFilter").value;
+        if (course) params.set("course", course);
+        if (helpLevel) params.set("help_level", helpLevel);
+        if (day) params.set("day_of_week", day);
+        if (startTime && endTime) {
+            params.set("start_time", startTime);
+            params.set("end_time", endTime);
         }
-    });
 
-    function openRequestForm(tutorName) {
-        selectedTutor = tutorName;
-        formTitle.innerText = "إرسال طلب جلسة إلى: " + tutorName;
+        try {
+            const tutors = await window.apiFetch("/api/tutors?" + params.toString());
+            renderTutors(tutors);
+        } catch (error) {
+            document.getElementById("tutorsError").textContent = error.message;
+            document.getElementById("tutorsError").hidden = false;
+            tutorsList.replaceChildren();
+        } finally {
+            document.getElementById("tutorsLoading").hidden = true;
+        }
+    }
+
+    searchBtn.addEventListener('click', loadTutors);
+
+    function openRequestForm(tutor) {
+        selectedTutor = tutor;
+        selectedSlot = null;
+        formTitle.innerText = "إرسال طلب جلسة إلى: " + tutor.name;
+        const courseSelect = document.getElementById("requestCourse");
+        courseSelect.replaceChildren();
+        (tutor.courses || []).forEach(course => {
+            const option = document.createElement("option");
+            option.value = course.course_name;
+            option.textContent = course.course_name + " - " + course.help_level;
+            courseSelect.appendChild(option);
+        });
+        renderAvailableSlots(tutor.availability || []);
+        document.getElementById("requestFormError").hidden = true;
+        document.getElementById("selectedSessionSummary").hidden = true;
         requestFormSection.classList.remove('hidden');
         window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function arabicDayName(dayIndex) {
+        return ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"][dayIndex];
+    }
+
+    function arabicMonthName(monthIndex) {
+        return ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+            "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"][monthIndex];
+    }
+
+    function formatArabicTime(time) {
+        const [hourText, minuteText] = time.split(":");
+        let hour = Number(hourText);
+        const minute = minuteText || "00";
+        const period = hour >= 12 ? "م" : "ص";
+        if (hour === 0) hour = 12;
+        if (hour > 12) hour -= 12;
+        return hour + ":" + minute + " " + period;
+    }
+
+    function parseTime(time) {
+        const [hour, minute] = time.split(":").map(Number);
+        return { hour: hour || 0, minute: minute || 0 };
+    }
+
+    function renderAvailableSlots(availability) {
+        const container = document.getElementById("availableSlots");
+        container.replaceChildren();
+        const now = new Date();
+        const options = [];
+        const dayIndexes = {
+            "الأحد": 0,
+            "الاثنين": 1,
+            "الثلاثاء": 2,
+            "الأربعاء": 3,
+            "الخميس": 4,
+            "الجمعة": 5,
+            "السبت": 6
+        };
+
+        availability.forEach(slot => {
+            const dayIndex = dayIndexes[slot.day_of_week];
+            if (dayIndex === undefined) return;
+            const start = parseTime(slot.start_time);
+            const end = parseTime(slot.end_time);
+
+            for (let offset = 0; offset < 14; offset++) {
+                const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+                if (date.getDay() !== dayIndex) continue;
+                const startDate = new Date(date.getFullYear(), date.getMonth(), date.getDate(), start.hour, start.minute, 0);
+                const endDate = new Date(date.getFullYear(), date.getMonth(), date.getDate(), end.hour, end.minute, 0);
+                if (startDate <= now) continue;
+                options.push({ date, startDate, endDate, startTime: slot.start_time, endTime: slot.end_time });
+            }
+        });
+
+        options.sort((left, right) => left.startDate - right.startDate);
+        if (options.length === 0) {
+            const empty = document.createElement("p");
+            empty.className = "requests-empty";
+            empty.textContent = "لا توجد مواعيد متاحة خلال الأيام الأربعة عشر القادمة.";
+            container.appendChild(empty);
+            return;
+        }
+
+        options.forEach(option => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "available-slot";
+            const dateLabel = arabicDayName(option.date.getDay()) + " " +
+                option.date.getDate() + " " + arabicMonthName(option.date.getMonth());
+            button.textContent = dateLabel + "، " +
+                formatArabicTime(option.startTime) + " - " + formatArabicTime(option.endTime);
+            button.addEventListener("click", () => selectSessionSlot(option, button));
+            container.appendChild(button);
+        });
+    }
+
+    function formatLocalIsoWithOffset(date) {
+        const pad = value => String(value).padStart(2, "0");
+        const year = date.getFullYear();
+        const month = pad(date.getMonth() + 1);
+        const day = pad(date.getDate());
+        const hour = pad(date.getHours());
+        const minute = pad(date.getMinutes());
+        const second = pad(date.getSeconds());
+        const offsetMinutes = -date.getTimezoneOffset();
+        const sign = offsetMinutes >= 0 ? "+" : "-";
+        const absoluteOffset = Math.abs(offsetMinutes);
+        return year + "-" + month + "-" + day + "T" +
+            hour + ":" + minute + ":" + second +
+            sign + pad(Math.floor(absoluteOffset / 60)) + ":" + pad(absoluteOffset % 60);
+    }
+
+    function selectSessionSlot(option, button) {
+        selectedSlot = option;
+        document.querySelectorAll(".available-slot").forEach(slot => {
+            slot.classList.remove("selected");
+        });
+        button.classList.add("selected");
+
+        const summary = document.getElementById("selectedSessionSummary");
+        const courseName = document.getElementById("requestCourse").value;
+        const dateLabel = arabicDayName(option.date.getDay()) + " " +
+            option.date.getDate() + " " + arabicMonthName(option.date.getMonth());
+        summary.textContent = "المدرس: " + selectedTutor.name +
+            " | المقرر: " + courseName +
+            " | الموعد: " + dateLabel + "، " +
+            formatArabicTime(option.startTime) + " - " + formatArabicTime(option.endTime);
+        summary.hidden = false;
     }
 
     function cancelRequest() {
         requestFormSection.classList.add('hidden');
         document.getElementById('sessionForm').reset();
-        document.getElementById('studentName').value = loggedInStudentName;
+        selectedSlot = null;
+        document.getElementById("selectedSessionSummary").hidden = true;
     }
 
-    function submitSessionRequest(event) {
+    async function submitSessionRequest(event) {
         event.preventDefault();
-        const time = document.getElementById('proposedTime').value;
-        const studentName = loggedInStudentName;
-        const desc = document.getElementById('issueDescription').value;
-
-        const tutor = tutorsData.find(item => item.name === selectedTutor);
-        const saved = window.saveIncomingRequest({
-            studentName,
-            course: tutor ? tutor.courseName : "",
-            proposedTime: time,
-            description: desc,
-            tutorName: selectedTutor,
-            status: "قيد الانتظار"
-        });
-        if (!saved) {
-            alert("تعذر حفظ الطلب. يرجى المحاولة مرة أخرى.");
+        if (!selectedTutor) {
             return;
         }
 
-        alert(`تم إرسال طلب الجلسة بنجاح إلى المدرس (${selectedTutor})!\nالوقت المقترح: ${time}\nالوصف: ${desc}\n(حالة الطلب الآن: قيد الانتظار)`);
-        cancelRequest();
+        const errorArea = document.getElementById("requestFormError");
+        if (!selectedSlot) {
+            errorArea.hidden = false;
+            errorArea.textContent = "يرجى اختيار موعد متاح.";
+            return;
+        }
+        const loadingArea = document.getElementById("requestFormLoading");
+        errorArea.hidden = true;
+        loadingArea.hidden = false;
+
+        try {
+            await window.apiFetch("/api/requests", {
+                method: "POST",
+                body: {
+                    tutor_id: selectedTutor.id,
+                    course_name: document.getElementById("requestCourse").value,
+                    proposed_start: formatLocalIsoWithOffset(selectedSlot.startDate),
+                    proposed_end: formatLocalIsoWithOffset(selectedSlot.endDate),
+                    description: document.getElementById("issueDescription").value.trim()
+                }
+            });
+            cancelRequest();
+            if (window.location.hash === "#myRequests") {
+                window.dispatchEvent(new Event("requests-refresh"));
+            }
+        } catch (error) {
+            errorArea.textContent = error.message;
+            errorArea.hidden = false;
+        } finally {
+            loadingArea.hidden = true;
+        }
     }
 
     function createCourseRow(courseName = "", helpLevel = "") {
@@ -413,15 +589,32 @@
         });
         daySelect.value = day;
 
-        const startInput = document.createElement("input");
-        startInput.type = "time";
-        startInput.className = "available-start";
-        startInput.value = start;
+        const timeOptions = [];
+        for (let total = 8 * 60; total <= 22 * 60; total += 30) {
+            const hour = String(Math.floor(total / 60)).padStart(2, "0");
+            const minute = String(total % 60).padStart(2, "0");
+            timeOptions.push(hour + ":" + minute);
+        }
 
-        const endInput = document.createElement("input");
-        endInput.type = "time";
-        endInput.className = "available-end";
-        endInput.value = end;
+        const startSelect = document.createElement("select");
+        startSelect.className = "available-start";
+        timeOptions.forEach(time => {
+            const option = document.createElement("option");
+            option.value = time;
+            option.textContent = formatArabicTime(time);
+            startSelect.appendChild(option);
+        });
+        startSelect.value = start || "08:00";
+
+        const endSelect = document.createElement("select");
+        endSelect.className = "available-end";
+        timeOptions.forEach(time => {
+            const option = document.createElement("option");
+            option.value = time;
+            option.textContent = formatArabicTime(time);
+            endSelect.appendChild(option);
+        });
+        endSelect.value = end || "09:00";
 
         const removeButton = document.createElement("button");
         removeButton.type = "button";
@@ -429,71 +622,145 @@
         removeButton.textContent = "حذف";
         removeButton.addEventListener("click", () => row.remove());
 
-        row.append(daySelect, startInput, endInput, removeButton);
+        row.append(daySelect, startSelect, endSelect, removeButton);
         document.getElementById("timeRows").appendChild(row);
     }
 
-    function saveTutorProfile(event) {
+    async function loadTutorProfile() {
+        const loading = document.getElementById("tutorProfileLoading");
+        const errorArea = document.getElementById("tutorProfileError");
+        loading.hidden = false;
+        errorArea.hidden = true;
+
+        try {
+            const profile = await window.apiFetch("/api/tutors/" + window.SPTP_CURRENT_USER.id);
+            document.getElementById("tutorBio").value = profile.bio || "";
+            document.getElementById("experienceLevel").value = profile.experience_level || "";
+            document.getElementById("courseRows").replaceChildren();
+            document.getElementById("timeRows").replaceChildren();
+            (profile.courses || []).forEach(course => {
+                createCourseRow(course.course_name, course.help_level);
+            });
+            (profile.availability || []).forEach(slot => {
+                createTimeRow(slot.day_of_week, slot.start_time, slot.end_time);
+            });
+            if (!profile.courses || profile.courses.length === 0) createCourseRow();
+            if (!profile.availability || profile.availability.length === 0) createTimeRow();
+        } catch (error) {
+            if (error.status !== 404) {
+                errorArea.textContent = error.message;
+                errorArea.hidden = false;
+            }
+            document.getElementById("courseRows").replaceChildren();
+            document.getElementById("timeRows").replaceChildren();
+            createCourseRow();
+            createTimeRow();
+        } finally {
+            loading.hidden = true;
+        }
+    }
+
+    async function saveTutorProfile(event) {
         event.preventDefault();
+        const errorArea = document.getElementById("tutorProfileError");
+        const loading = document.getElementById("tutorProfileLoading");
+        errorArea.hidden = true;
 
         const bio = document.getElementById("tutorBio").value.trim();
         const experienceLevel = document.getElementById("experienceLevel").value;
         const courses = Array.from(document.querySelectorAll("#courseRows .profile-row")).map(row => ({
-            courseName: row.querySelector(".course-name").value.trim(),
-            helpLevel: row.querySelector(".help-level").value
+            course_name: row.querySelector(".course-name").value.trim(),
+            help_level: row.querySelector(".help-level").value
         }));
-        const availableTimes = Array.from(document.querySelectorAll("#timeRows .profile-row")).map(row => ({
-            day: row.querySelector(".available-day").value,
-            start: row.querySelector(".available-start").value,
-            end: row.querySelector(".available-end").value
+        const availability = Array.from(document.querySelectorAll("#timeRows .profile-row")).map(row => ({
+            day_of_week: row.querySelector(".available-day").value,
+            start_time: row.querySelector(".available-start").value,
+            end_time: row.querySelector(".available-end").value
         }));
 
-        if (!bio || !experienceLevel ||
-            courses.length === 0 || courses.some(course => !course.courseName || !course.helpLevel) ||
-            availableTimes.length === 0 || availableTimes.some(time => !time.day || !time.start || !time.end)) {
-            alert("يرجى إكمال نبذة المعلم، الخبرة، المقررات، والأوقات المتاحة.");
+        if (!experienceLevel ||
+            courses.length === 0 || courses.some(course => !course.course_name || !course.help_level) ||
+            availability.length === 0 || availability.some(slot => !slot.day_of_week || !slot.start_time || !slot.end_time)) {
+            errorArea.textContent = "يرجى إكمال الخبرة، المقررات، والأوقات المتاحة.";
+            errorArea.hidden = false;
             return;
         }
 
-        const summary = document.getElementById("tutorProfileSummary");
-        summary.replaceChildren();
+        function timeToMinutes(time) {
+            const [hour, minute] = time.split(":").map(Number);
+            return hour * 60 + minute;
+        }
 
-        const title = document.createElement("h3");
-        title.textContent = "ملخص ملف المعلم";
-        summary.appendChild(title);
+        for (const slot of availability) {
+            if (timeToMinutes(slot.end_time) <= timeToMinutes(slot.start_time)) {
+                errorArea.textContent = "يجب أن ينتهي الوقت بعد وقت البداية.";
+                errorArea.hidden = false;
+                return;
+            }
+        }
 
-        const details = [
-            ["نبذة:", bio],
-            ["مستوى الخبرة:", experienceLevel]
-        ];
-        details.forEach(([label, value]) => {
-            const paragraph = document.createElement("p");
-            paragraph.textContent = label + " " + value;
-            summary.appendChild(paragraph);
+        availability.sort((left, right) => {
+            const dayOrder = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+            return dayOrder.indexOf(left.day_of_week) - dayOrder.indexOf(right.day_of_week) ||
+                timeToMinutes(left.start_time) - timeToMinutes(right.start_time);
         });
+        for (let index = 0; index < availability.length; index++) {
+            for (let previous = 0; previous < index; previous++) {
+                if (availability[index].day_of_week === availability[previous].day_of_week &&
+                    timeToMinutes(availability[index].start_time) < timeToMinutes(availability[previous].end_time) &&
+                    timeToMinutes(availability[index].end_time) > timeToMinutes(availability[previous].start_time)) {
+                    errorArea.textContent = "تتداخل المواعيد المتاحة في نفس اليوم.";
+                    errorArea.hidden = false;
+                    return;
+                }
+            }
+        }
 
-        const coursesList = document.createElement("ul");
-        courses.forEach(course => {
-            const item = document.createElement("li");
-            item.textContent = course.courseName + " - " + course.helpLevel;
-            coursesList.appendChild(item);
-        });
-        summary.appendChild(coursesList);
-
-        const timesList = document.createElement("ul");
-        availableTimes.forEach(time => {
-            const item = document.createElement("li");
-            item.textContent = time.day + ": " + time.start + " - " + time.end;
-            timesList.appendChild(item);
-        });
-        summary.appendChild(timesList);
+        loading.hidden = false;
+        try {
+            const profile = await window.apiFetch("/api/tutors/profile", {
+                method: "POST",
+                body: {
+                    bio,
+                    experience_level: experienceLevel,
+                    courses,
+                    availability
+                }
+            });
+            document.getElementById("tutorProfileSummary").replaceChildren();
+            const title = document.createElement("h3");
+            title.textContent = "تم حفظ ملف المعلم";
+            const details = document.createElement("p");
+            details.textContent = "المقررات: " + profile.courses.length +
+                "، الأوقات المتاحة: " + profile.availability.length;
+            document.getElementById("tutorProfileSummary").append(title, details);
+        } catch (error) {
+            errorArea.textContent = error.message;
+            errorArea.hidden = false;
+        } finally {
+            loading.hidden = true;
+        }
     }
 
     document.getElementById("addCourseRow").addEventListener("click", () => createCourseRow());
     document.getElementById("addTimeRow").addEventListener("click", () => createTimeRow());
+    document.getElementById("requestCourse").addEventListener("change", () => {
+        if (selectedSlot) {
+            const summary = document.getElementById("selectedSessionSummary");
+            const dateLabel = arabicDayName(selectedSlot.date.getDay()) + " " +
+                selectedSlot.date.getDate() + " " + arabicMonthName(selectedSlot.date.getMonth());
+            summary.textContent = "المدرس: " + selectedTutor.name +
+                " | المقرر: " + document.getElementById("requestCourse").value +
+                " | الموعد: " + dateLabel + "، " +
+                formatArabicTime(selectedSlot.startTime) + " - " + formatArabicTime(selectedSlot.endTime);
+        }
+    });
     document.getElementById("tutorProfileForm").addEventListener("submit", saveTutorProfile);
-    createCourseRow();
-    createTimeRow();
+    if (window.SPTP_CURRENT_USER.role === "tutor") {
+        loadTutorProfile();
+    } else {
+        loadTutors();
+    }
 </script>
 <script src="script.js"></script>
 
